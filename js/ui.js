@@ -42,7 +42,7 @@ function initUI(){
     tradeP:$('tradePanel'),tradeC:$('tradeCredit'),tradeGive:$('tradeGive'),tradeOffers:$('tradeOffers'),
     menuP:$('menuPanel'),menuStat:$('menuStat'),saveNote:$('saveNote'),
     saveBtn:$('saveBtn'),loadBtn:$('loadBtn'),exitBtn:$('exitBtn'),resumeBtn:$('resumeBtn'),
-    bleedBadge:$('bleedBadge'),flashBadge:$('flashBadge'),vigourBadge:$('vigourBadge'),tentP:$('tentPanel'),tentT:$('tentTitle'),tentInfo:$('tentInfo'),tentUpgBox:$('tentUpgBox'),tentSleepBtn:$('tentSleepBtn'),stashUpg:$('stashUpgBox'),fenceP:$('fencePanel'),fenceT:$('fenceTitle'),fenceInfo:$('fenceInfo'),fenceRep:$('fenceRepairBox'),fenceUpg:$('fenceUpgBox')};
+    bleedBadge:$('bleedBadge'),flashBadge:$('flashBadge'),vigourBadge:$('vigourBadge'),tentP:$('tentPanel'),tentT:$('tentTitle'),tentInfo:$('tentInfo'),tentUpgBox:$('tentUpgBox'),tentSleepBtn:$('tentSleepBtn'),stashUpg:$('stashUpgBox'),stashAct:$('stashActBox'),fenceP:$('fencePanel'),fenceT:$('fenceTitle'),fenceInfo:$('fenceInfo'),fenceRep:$('fenceRepairBox'),fenceUpg:$('fenceUpgBox')};
   $('closeBtn4').onclick=closePanel;$('closeBtn5').onclick=closePanel;if($('closeBtn6'))$('closeBtn6').onclick=closePanel;
   if($('tentSleepBtn'))$('tentSleepBtn').onclick=()=>{closePanel();doSleep();};
   $('resumeBtn').onclick=e=>{e.currentTarget.blur();closeMenu();};
@@ -54,6 +54,10 @@ function initUI(){
     UI.el.mm.width=MAPW*MM_S;UI.el.mm.height=MAPH*MM_S;
     UI.el.mmg=UI.el.mm.getContext('2d');UI.el.mmg.imageSmoothingEnabled=false;}
   $('closeBtn').onclick=closePanel;$('closeBtn2').onclick=closePanel;$('closeBtn3').onclick=closePanel;
+ if($('sortInvBtn'))$('sortInvBtn').onclick=()=>{sortInventory();};
+ if($('dumpMatsBtn'))$('dumpMatsBtn').onclick=()=>{dumpMaterialsToStash();};
+ if($('sortStashBtn'))$('sortStashBtn').onclick=()=>{sortStash();};
+ if($('sortLootInvBtn'))$('sortLootInvBtn').onclick=()=>{sortInventory();};
 }
 
 // ---------- пиксельные иконки (сетка 16, без сглаживания) ----------
@@ -599,6 +603,7 @@ function renderLoot(){
     const slv=(G.upg&&G.upg.stash)||1, curS=BASE_UPG.stash[slv], nxtS=BASE_UPG.stash[slv+1];
     UI.el.lootT.textContent=curS.n+' · Ур. '+slv+'/3 ('+c.fixed+' яч.)';
     UI.el.stashUpg.classList.remove('hidden');
+ if(UI.el.stashAct)UI.el.stashAct.classList.remove('hidden');
     UI.el.stashUpg.innerHTML='';
     if(nxtS){
       const ok=nxtS.cost.every(q=>countTotalItem(q[0])>=q[1]);
@@ -612,6 +617,7 @@ function renderLoot(){
     }
   } else {
     UI.el.stashUpg.classList.add('hidden');
+ if(UI.el.stashAct)UI.el.stashAct.classList.add('hidden');
   }
   UI.el.lootC.innerHTML='';UI._rf=null;
   for(let i=0;i<n;i++){
@@ -842,4 +848,80 @@ function log(m,col){
   UI.el.log.appendChild(d);
   while(UI.el.log.children.length>7)UI.el.log.removeChild(UI.el.log.firstChild);
   setTimeout(()=>{if(d.parentNode)d.remove();},16000);
+}
+
+// ---------- сортировка и быстрый перенос материалов ----------
+const SORT_CAT_ORDER={mat:0,food:1,water:2,med:3,ammo:4,gun:5,blade:6,gear:7,place:8,val:9};
+function sortSlotArray(arr,isStash){
+ if(!arr||!arr.length)return;
+ const merged=new Map();
+ for(const it of arr){
+  if(!it)continue;
+  if(isStash&&it.known===false)continue;
+  if(!merged.has(it.id))merged.set(it.id,0);
+  merged.set(it.id,merged.get(it.id)+it.n);
+ }
+ const list=[];
+ for(const [id,total] of merged.entries()){
+  const stk=ITEMS[id].stk||1;
+  let rem=total;
+  while(rem>0){
+   const take=Math.min(rem,stk);
+   list.push(isStash?{id,n:take,known:true,cost:null}:{id,n:take});
+   rem-=take;
+  }
+ }
+ list.sort((a,b)=>{
+  const da=ITEMS[a.id],db=ITEMS[b.id];
+  const ca=SORT_CAT_ORDER[da.t]??99,cb=SORT_CAT_ORDER[db.t]??99;
+  if(ca!==cb)return ca-cb;
+  if((db.r||0)!==(da.r||0))return (db.r||0)-(da.r||0);
+  const cmp=da.n.localeCompare(db.n,'ru');
+  if(cmp!==0)return cmp;
+  return b.n-a.n;
+ });
+ for(let i=0;i<arr.length;i++)arr[i]=i<list.length?list[i]:null;
+}
+function sortInventory(){
+ if(!G)return;
+ sortSlotArray(G.inv,false);
+ SFX.flip();
+ log('Рюкзак отсортирован.','8f8d7e');
+ if(G.ui.panel===UI.el.invP)renderInv();
+ if(G.ui.panel===UI.el.lootP)renderLoot();
+ renderHUD();
+}
+function sortStash(){
+ if(!G||!G.stash)return;
+ sortSlotArray(G.stash,true);
+ SFX.flip();
+ log('Схрон отсортирован.','8f8d7e');
+ if(G.ui.panel===UI.el.lootP)renderLoot();
+ renderHUD();
+}
+function dumpMaterialsToStash(){
+ if(!G||!G.stash)return;
+ let moved=0,anyMat=false,full=false;
+ for(let i=0;i<G.inv.length;i++){
+  const s=G.inv[i];
+  if(!s||ITEMS[s.id].t!=='mat')continue;
+  anyMat=true;
+  const rem=addItemToStash(s.id,s.n);
+  const put=s.n-rem;
+  if(put>0){
+   moved+=put;
+   if(rem>0){s.n=rem;full=true;break;}
+   G.inv[i]=null;
+  } else {full=true;break;}
+ }
+ if(!anyMat){SFX.dry();log('В рюкзаке нет материалов для переноса.','8f8d7e');return;}
+ if(moved>0){
+  SFX.pick(0);
+  log(full?('Перенесено материалов: '+moved+' шт., дальше схрон полон.'):('Материалы перенесены в схрон ('+moved+' шт.).'),'8aa06b');
+ } else {
+  SFX.dry();
+  log('Схрон забит: материалы не поместились.','a06a5a');
+ }
+ if(G.ui.panel===UI.el.lootP)renderLoot();
+ renderHUD();
 }

@@ -1,5 +1,5 @@
 'use strict';
-/* ============ СЕРЫЙ ЛЕС — данные, таблицы лута, рецепты ============ */
+/* ============ WOOFWOOD — данные, таблицы лута, рецепты ============ */
 
 // ---- утилиты ----
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -9,7 +9,7 @@ const dst=(x1,y1,x2,y2)=>Math.hypot(x2-x1,y2-y1);
 
 // ---- мир ----
 const TS=16; // размер тайла, px
-const MAPW=112, MAPH=86;// размер карты в тайлах
+const MAPW=320, MAPH=244;// размер карты в тайлах
 const TIME_MIN_PER_SEC=2; // игровых минут за реальную секунду
 const DAY_START=7;
 

@@ -113,7 +113,7 @@ function buildWorld(seed){
 
   /* ---- поляны ---- */
   const clearings=[];
-  for(let i=0;i<5;i++){const w=14+ri(20),h=11+ri(16);
+  for(let i=0;i<24;i++){const w=16+ri(24),h=12+ri(18);
     clearings.push([3+ri(MAPW-w-6),3+ri(MAPH-h-6),w,h]);}
   const inCl=(x,y)=>{for(const c of clearings)if(x>=c[0]&&y>=c[1]&&x<c[0]+c[2]&&y<c[1]+c[3])return true;return false;};
 
@@ -132,7 +132,7 @@ function buildWorld(seed){
     if(at(x+1,y)>TILE.BUSH||at(x,y+1)>TILE.BUSH||at(x+1,y+1)>TILE.BUSH)continue;
     if(rng()<.85)set(x,y,TILE.GRASS_A);
   }
-  for(let i=0;i<80;i++){const c=clearings[i%clearings.length];
+  for(let i=0;i<420;i++){const c=clearings[i%clearings.length];
     const cx=c[0]+2+rng()*(c[2]-4), cy=c[1]+2+rng()*(c[3]-4);
     for(let y=Math.floor(cy-2);y<=cy+2;y++)for(let x=Math.floor(cx-2);x<=cx+2;x++){
       if(at(x,y)<=TILE.GRASS_B&&Math.hypot(x-cx,y-cy)<2.1+rng())set(x,y,TILE.TALL);}
@@ -156,7 +156,7 @@ function buildWorld(seed){
       if(mode==='road'){x=5+ri(MAPW-w-10);y=roadYAt(x)+(rng()<.5?-h-4:4);}
       else{x=5+ri(MAPW-w-10);y=5+ri(MAPH-h-10);}
       if(x<3||y<3||y+h>MAPH-3)continue;
-      if(mode==='farCamp'&&dst(x,y,CAMP.x,CAMP.y)<34){if(!fb)fb={x,y,w,h};continue;}
+      if(mode==='farCamp'&&dst(x,y,CAMP.x,CAMP.y)<72){if(!fb)fb={x,y,w,h};continue;}
       if(blocked(x,y,w,h,pad))continue;
       const b={x,y,w,h};blds.push(b);return b;
     }
@@ -168,19 +168,16 @@ function buildWorld(seed){
   const camp=place(campW,campH,2)||{x:CAMP.x,y:CAMP.y,w:campW,h:campH};
   CAMP.x=camp.x;CAMP.y=camp.y;CAMP.w=camp.w;CAMP.h=camp.h;
   camp.wall=TILE.FENCE;
-  // какие из построек встанут в этом лесу — каждый раз свои
-  const kinds=['склад','сарай','изба','будка'];
-  for(let i=kinds.length-1;i>0;i--){const j=ri(i+1),q=kinds[i];kinds[i]=kinds[j];kinds[j]=q;}
-  const keep=3+ri(2),has=n=>kinds.indexOf(n)<keep;
   const S=n=>({склад:[11+ri(4),10+ri(3)],сарай:[10+ri(4),8+ri(3)],
-               изба:[9+ri(4),7+ri(3)],будка:[5+ri(3),3+ri(3)]}[n]);
-  const R=n=>{const q=S(n);return[q[0],q[1]];};
-  const rs=R('склад'),rd=R('сарай'),ru=R('изба'),rb=R('будка');
-  const store=has('склад')?place(rs[0],rs[1],2):null;
-  const shed=has('сарай')?place(rd[0],rd[1],2):null;
-  const house=has('изба')?place(ru[0],ru[1],2):null;
-  const booth=has('будка')?place(rb[0],rb[1],1,'road'):null;
-  const traderB=place(7+ri(4),5+ri(3),2,'farCamp');
+ изба:[9+ri(4),7+ri(3)],будка:[5+ri(3),3+ri(3)]}[n]);
+ const R=n=>{const q=S(n);return[q[0],q[1]];};
+ const stores=[],sheds=[],houses=[],booths=[];
+ for(let i=0;i<2+ri(2);i++){const q=R('склад'),b=place(q[0],q[1],2);if(b)stores.push(b);}
+ for(let i=0;i<3+ri(2);i++){const q=R('сарай'),b=place(q[0],q[1],2);if(b)sheds.push(b);}
+ for(let i=0;i<3+ri(2);i++){const q=R('изба'),b=place(q[0],q[1],2);if(b)houses.push(b);}
+ for(let i=0;i<4+ri(2);i++){const q=R('будка'),b=place(q[0],q[1],1,'road');if(b)booths.push(b);}
+ const store=stores[0]||null,shed=sheds[0]||null,house=houses[0]||null,booth=booths[0]||null;
+ const traderB=place(7+ri(4),5+ri(3),2,'farCamp');
 
   const FLOOR_T=[TILE.WFLOOR,TILE.CFLOOR,TILE.DIRT];
   const doors=[];   // {x,y,ox,oy} — тайл двери и тайл снаружи неё
@@ -198,21 +195,23 @@ function buildWorld(seed){
       set(dx,dy,TILE.DOOR);set(dx,dy+1,TILE.DOOR);doors.push({x:dx,y:dy,ox:dx-1,oy:dy});}
     return b;
   }
-  if(store)walls(store,TILE.WALL,TILE.CFLOOR);
-  if(shed)walls(shed,TILE.WWALL,TILE.DIRT);
-  if(house)walls(house,TILE.WWALL,TILE.WFLOOR);
-  if(traderB)walls(traderB,TILE.WWALL,TILE.WFLOOR);
-  if(booth)walls(booth,TILE.WWALL,TILE.WFLOOR);
-  // стеллажи-перегородки на складе
-  if(store)for(const cx of[store.x+3,store.x+6,store.x+9])
-    for(let y=store.y+2;y<=Math.min(store.y+6,store.y+store.h-3);y++)if(rng()<.75)set(cx,y,TILE.WALL);
-  // матрас в избе, мусор вокруг
-  if(house){set(house.x+2+ri(Math.max(1,house.w-4)),house.y+2,TILE.MAT);
-    set(house.x+2+ri(Math.max(1,house.w-4)),house.y+3,TILE.MAT);}
-  for(let i=0;i<40;i++){
-    const bx=house?house.x:20,byy=house?house.y:16;
-    const x=bx-3+ri(14),y=byy-3+ri(14);
-    if(at(x,y)<=TILE.GRASS_B)set(x,y,TILE.RUBBLE);}
+  for(const st of stores){
+  walls(st,TILE.WALL,TILE.CFLOOR);
+  for(const cx of[st.x+3,st.x+6,st.x+9])
+   for(let y=st.y+2;y<=Math.min(st.y+6,st.y+st.h-3);y++)if(rng()<.75)set(cx,y,TILE.WALL);
+ }
+ for(const sh of sheds)walls(sh,TILE.WWALL,TILE.DIRT);
+ for(const hs of houses){
+  walls(hs,TILE.WWALL,TILE.WFLOOR);
+  set(hs.x+2+ri(Math.max(1,hs.w-4)),hs.y+2,TILE.MAT);
+  set(hs.x+2+ri(Math.max(1,hs.w-4)),hs.y+3,TILE.MAT);
+  for(let i=0;i<24;i++){
+   const x=hs.x-3+ri(14),y=hs.y-3+ri(14);
+   if(at(x,y)<=TILE.GRASS_B)set(x,y,TILE.RUBBLE);
+  }
+ }
+ if(traderB)walls(traderB,TILE.WWALL,TILE.WFLOOR);
+ for(const bt of booths)walls(bt,TILE.WWALL,TILE.WFLOOR);
 
   /* ---- лагерь: забор, weak-сегмент, ворота ---- */
   for(let j=0;j<camp.h;j++)for(let i=0;i<camp.w;i++)
@@ -292,11 +291,9 @@ function buildWorld(seed){
     const fp=freeOut(4);
     if(fp)push({type:'traderfire',x:fp.x,y:fp.y,w:1,h:1,solid:0,light:90});
   }
-  const bp=freeIn(house,1);
-  if(bp)push({type:'bed',x:bp.x,y:bp.y,w:2,h:3,solid:1});
-  const wp=freeOut(9);
-  if(wp)push({type:'well',x:wp.x,y:wp.y,w:2,h:2,solid:1,act:'drink',label:'напиться из колодца'});
-  for(let i=0;i<3;i++){
+  for(const hs of houses){const bp=freeIn(hs,1);if(bp)push({type:'bed',x:bp.x,y:bp.y,w:2,h:3,solid:1});}
+ for(let i=0;i<3;i++){const wp=freeOut(18);if(wp)push({type:'well',x:wp.x,y:wp.y,w:2,h:2,solid:1,act:'drink',label:'напиться из колодца'});}
+ for(let i=0;i<12;i++){
     for(let k=0;k<40;k++){
       const x=6+ri(MAPW-12);
       if(Math.abs(x-streamXAt(LY.brY))<7)continue;
@@ -345,13 +342,12 @@ function buildWorld(seed){
     for(const q of spec)for(let k=0;k<q[1]+ri(q[2]-q[1]+1);k++)list.push(q[0]);
     for(const ty of list){const p=freeIn(b,1);if(p)addContainer(ty,p.x,p.y);}
   };
-  fill(store,[['safe',rng()<.7?1:0,1],['shelf',1,3],['crate',1,2],
-              ['bigcrate',rng()<.6?1:0,1],['barrel',0,1]]);
-  fill(shed,[['toolbox',1,1],['crate',1,3],['bigcrate',rng()<.6?1:0,1],['barrel',0,1]]);
-  fill(house,[['cupboard',1,2],['crate',0,2]]);
-  fill(booth,[['crate',1,1],['toolbox',rng()<.6?1:0,1]]);
-  if(sp){const q=addContainer('stash',sp.x,sp.y);q.base=true;}
-  for(let i=0;i<4+ri(5);i++){const p=freeOut(9);if(p)addContainer('ground',p.x,p.y);}
+  for(const st of stores)fill(st,[['safe',rng()<.7?1:0,1],['shelf',1,3],['crate',1,2],['bigcrate',rng()<.6?1:0,1],['barrel',0,1]]);
+ for(const sh of sheds)fill(sh,[['toolbox',1,1],['crate',1,3],['bigcrate',rng()<.6?1:0,1],['barrel',0,1]]);
+ for(const hs of houses)fill(hs,[['cupboard',1,2],['crate',0,2]]);
+ for(const bt of booths)fill(bt,[['crate',1,1],['toolbox',rng()<.6?1:0,1]]);
+ if(sp){const q=addContainer('stash',sp.x,sp.y);q.base=true;}
+ for(let i=0;i<24+ri(12);i++){const p=freeOut(12);if(p)addContainer('ground',p.x,p.y);}
 
   /* ---- точки появления тварей этого леса ---- */
   const openNear=(x,y)=>{
@@ -365,15 +361,17 @@ function buildWorld(seed){
   };
   const mid=b=>({x:b.x+(b.w/2|0),y:b.y+(b.h/2|0)});
   const spawns=[];
-  for(const b of[store,house,shed])if(b){const m=openNear(mid(b).x,mid(b).y+2);
-    spawns.push(['straf',m.x,m.y]);}
-  const hx=Math.round(clamp(streamXAt(LY.brY+8)+6,6,MAPW-7));
-  const hm=openNear(hx,roadYAt(hx)+1);
+  for(const b of[...stores,...houses,...sheds])if(b){const m=openNear(mid(b).x,mid(b).y+2);
+ spawns.push(['straf',m.x,m.y]);}
+ for(const ry of[0.2,0.5,0.8]){
+  const hx=Math.round(clamp(streamXAt(Math.round(MAPH*ry))+6,6,MAPW-7));
+  const hm=openNear(hx,Math.round(MAPH*ry));
   spawns.push(['hound',hm.x,hm.y]);
-  const nightXs=[];
-  for(const off of[-16,18]){
-    const x=Math.round(clamp(CAMP.x+CAMP.w/2+off+rng()*8-4,6,MAPW-7));
-    nightXs.push(x);}
+ }
+ const nightXs=[];
+ for(const off of[-36,-18,18,36,-55,55]){
+ const x=Math.round(clamp(CAMP.x+CAMP.w/2+off+rng()*10-5,6,MAPW-7));
+ nightXs.push(x);}
 
   World.spawns=spawns;World.nightXs=nightXs;
 
@@ -486,8 +484,8 @@ function losClear(x0,y0,x1,y1){ // тайловые координаты
 
 // ---- лагерь: зона, недоступная для тварей ----
 // границы лагеря меняются каждый день вместе с лесом
-var CAMP={x:86,y:52,w:17,h:15};
-const MM_S=2;
+var CAMP={x:160,y:122,w:17,h:15};
+const MM_S=1;
 function inCamp(x,y){const tx=x/TS,ty=y/TS;
   return tx>=CAMP.x&&tx<CAMP.x+CAMP.w&&ty>=CAMP.y&&ty<CAMP.y+CAMP.h;}
 function fenceSide(x,y){const c=World?World.camp:CAMP;

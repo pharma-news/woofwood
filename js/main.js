@@ -543,6 +543,11 @@ function updVis(force){
     d[q+3]=lerp(22,175,dd/R)*(.8+.2*(1-L));
   }
   World.fctx.putImageData(World.fogImg,0,0);
+ if(World.mmFogImg&&World.mmFogCtx){
+  const md=World.mmFogImg.data;
+  for(let i=0;i<MAPW*MAPH;i++){const q=i*4;md[q]=5;md[q+1]=7;md[q+2]=5;md[q+3]=ex[i]===0?238:(ex[i]===1?105:28);}
+  World.mmFogCtx.putImageData(World.mmFogImg,0,0);
+ }
 }
 
 // ---------- погода и атмосфера Darkwood (туман, дождь, споры, молнии) ----------
@@ -790,7 +795,7 @@ function render(){
   bctx.imageSmoothingEnabled=false;
   bctx.fillStyle='#050705';bctx.fillRect(0,0,W,H);
   bctx.translate(-Math.round(camx),-Math.round(camy));
-  bctx.drawImage(World.canvas,0,0);
+  bctx.drawImage(World.canvas,camx,camy,W,H,camx,camy,W,H);
   drawBaseProps();
   for(const c of World.conts)drawCon(c);
   drawBrokenFence();
@@ -828,7 +833,8 @@ function render(){
   // туман войны
   bctx.translate(-Math.round(camx),-Math.round(camy));
   bctx.imageSmoothingEnabled=true;
-  bctx.drawImage(World.fog,0,0,MAPW,MAPH,0,0,MAPW*TS,MAPH*TS);
+  const fx0=Math.max(0,Math.floor(camx/TS)),fy0=Math.max(0,Math.floor(camy/TS)),fw=Math.min(MAPW-fx0,Math.ceil(W/TS)+2),fh=Math.min(MAPH-fy0,Math.ceil(H/TS)+2);
+ bctx.drawImage(World.fog,fx0,fy0,fw,fh,fx0*TS,fy0*TS,fw*TS,fh*TS);
   bctx.imageSmoothingEnabled=false;
 
   // живое танцующее пламя на кострах поверх земли
@@ -1522,11 +1528,7 @@ function drawMinimap(){
   const g=UI.el.mmg,S=MM_S;
   g.imageSmoothingEnabled=false;
   g.drawImage(World.mm,0,0,MAPW,MAPH,0,0,MAPW*S,MAPH*S);
-  const d=World.mmFogImg.data,ex=World.explored;
-  for(let i=0;i<MAPW*MAPH;i++){const q=i*4;
-    d[q]=5;d[q+1]=7;d[q+2]=5;
-    d[q+3]=ex[i]===0?238:(ex[i]===1?105:28);}
-  World.mmFogCtx.putImageData(World.mmFogImg,0,0);
+  const ex=World.explored;
   g.drawImage(World.mmFog,0,0,MAPW,MAPH,0,0,MAPW*S,MAPH*S);
   for(const c of World.conts){
     const ti=c.ty*MAPW+c.tx; if(ex[ti]===0)continue;
@@ -1538,6 +1540,19 @@ function drawMinimap(){
     g.fillStyle=col;g.fillRect(c.tx*S,c.ty*S,S,S);}
   const tent=World.tent;
   if(tent){g.fillStyle='#8fae72';g.fillRect(tent.x*S,tent.y*S,3*S/2,2*S/2+1);}
+ if(World.segs){
+  const blink=Math.sin(performance.now()/180)>0;
+  for(const s of World.segs){
+   const broken=s.hp<=0, damaged=s.hp>0&&s.hp<s.max;
+   if(!broken&&!damaged)continue;
+   g.fillStyle=broken?(blink?'#ff3824':'#8a1a16'):'#e2a04f';
+   for(const ti of s.tiles){
+    const dx=(ti%MAPW)*S, dy=((ti/MAPW)|0)*S;
+    if(broken)g.fillRect(dx-1,dy-1,S+2,S+2);
+    else g.fillRect(dx,dy,S,S);
+   }
+  }
+ }
   for(const e of G.enemies){
     if(e.dead)continue;
     const ti=(e.y/TS|0)*MAPW+(e.x/TS|0);

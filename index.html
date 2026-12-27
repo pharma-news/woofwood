@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0f08'/%3E%3Cpath d='M6 22 L12 10 L16 16 L20 10 L26 22 Z' fill='%238aa06b'/%3E%3C/svg%3E">
-<title>СЕРЫЙ ЛЕС — Последний хутор</title>
+<title>WOOFWOOD</title>
 <style>
   html,body{margin:0;height:100%;background:#040504;overflow:hidden;
     font-family:'Courier New',Consolas,monospace;color:#c9c7ba;user-select:none}
@@ -101,7 +101,11 @@
   #closeBtn,#closeBtn2,#closeBtn3,#closeBtn4{position:absolute;right:10px;top:8px;background:#10130e;border:1px solid #2b3025;color:#77805f;
     padding:2px 7px;cursor:pointer;font-size:12px;font-family:inherit}
   #closeBtn:hover,#closeBtn2:hover,#closeBtn3:hover,#closeBtn4:hover{color:#c9c7ba;border-color:#5a664a;background:#191f15}
-  /* tooltip */
+   .mini-btn{background:#1a2014;border:1px solid #3b4136;color:#b6b29f;font-family:inherit;
+ padding:3px 8px;cursor:pointer;font-size:10px;letter-spacing:1px}
+ .mini-btn:hover:not(:disabled){background:#242b1c;border-color:#5a664a}
+ .mini-btn:disabled{opacity:.35;cursor:default}
+ /* tooltip */
   #tip{position:fixed;z-index:60;pointer-events:none;background:rgba(10,12,9,.96);
     border:1px solid #3b4136;padding:8px 10px;max-width:240px;font-size:12px}
   #tip .nm{font-size:13px;letter-spacing:1px;margin-bottom:3px}
@@ -226,7 +230,7 @@
 
 <div id="invPanel" class="panel hidden">
   <button id="closeBtn">[Esc]</button>
-  <h3>Рюкзак</h3>
+  <h3 style="display:flex;align-items:center;justify-content:space-between;padding-right:34px"><span>Рюкзак</span><button id="sortInvBtn" class="mini-btn" type="button">СОРТИРОВАТЬ</button></h3>
   <div style="display:flex;gap:22px">
     <div><div class="grid" id="invGrid" style="grid-template-columns:repeat(6,52px)"></div></div>
     <div id="eqCol">
@@ -242,6 +246,7 @@
   <h3 id="lootTitle">Контейнер</h3>
   <div>
     <div id="stashUpgBox" class="hidden" style="margin-bottom:8px;padding:6px 8px;background:#11150e;border:1px solid #2b3224"></div>
+ <div id="stashActBox" class="hidden" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button id="dumpMatsBtn" class="mini-btn" type="button">СЛОЖИТЬ МАТЕРИАЛЫ</button><button id="sortStashBtn" class="mini-btn" type="button">СОРТИРОВАТЬ СХРОН</button><button id="sortLootInvBtn" class="mini-btn" type="button">СОРТИРОВАТЬ РЮКЗАК</button></div>
     <h4>ОБЫСК — берите то, что уже нашли</h4>
     <div id="lootNote">ИЩЕМ…</div>
     <div id="lootBar"><div id="lootBarF"></div></div>
@@ -307,9 +312,8 @@
 </div>
 
 <div id="title" class="full">
-  <h1>СЕРЫЙ ЛЕС</h1>
-  <h2>ПОСЛЕДНИЙ ХУТОР</h2>
-  <div style="font-size:12px;letter-spacing:3px;color:#77805f;margin:-8px 0 28px">В РОЛИ — ОБОРОТЕНЬ ТЁМНОГО ЛЕСА</div>
+  <h1>WOOFWOOD</h1>
+  <div style="font-size:12px;letter-spacing:3px;color:#77805f;margin:-8px 0 28px">В РОЛИ — ОБОРОТЕНЬ, ЗВЕРЬ, ЧТО ЗНАЕТ КАЖДУЮ ТРОПУ</div>
   <div class="ctrl">
     <b>WASD</b> — движение &nbsp; <b>мышь</b> — прицел &nbsp; <b>ЛКМ</b> — атака<br>
     <b>Shift</b> — бег &nbsp; <b>C</b> — красться &nbsp; <b>R</b> — перезарядка &nbsp; <b>F</b> — фонарь<br>
@@ -324,8 +328,9 @@
   </div>
   <button id="startBtn">ВОЙТИ В ЛЕС</button>
   <button id="contBtn" class="cont hidden">ПРОДОЛЖИТЬ</button>
-  <div class="warn">Пиксельное выживание в духе тёмных лесов: вы — волк-оборотень из стаи,
-    что живёт на краю урочища. Тихая охота на лут, шум выстрелов приводит к неприятностям,
+  <div class="warn">Пиксельное выживание в духе тёмных лесов: вы — оборотень, звероподобный
+    проводник урочища. Тихая охота на лут, всё менят на репутацию, а не на деньги;
+    реплики хитрые, а часто жестокие. Шум выстрелов приводит к неприятностям,
     а после заката урочище принадлежит не вам.</div>
 </div>
 
@@ -355,14 +360,14 @@
   <div id="saveNote"></div>
 </div>
 
-<script src="js/hero_meta.js?v=28"></script>
-<script src="js/data.js?v=28"></script>
-<script src="js/audio.js?v=28"></script>
-<script src="js/world.js?v=28"></script>
-<script src="js/entities.js?v=28"></script>
-<script src="js/ui.js?v=28"></script>
-<script src="js/touch.js?v=28"></script>
-<script src="js/main.js?v=28"></script>
+<script src="js/hero_meta.js?v=29"></script>
+<script src="js/data.js?v=29"></script>
+<script src="js/audio.js?v=29"></script>
+<script src="js/world.js?v=29"></script>
+<script src="js/entities.js?v=29"></script>
+<script src="js/ui.js?v=29"></script>
+<script src="js/touch.js?v=29"></script>
+<script src="js/main.js?v=29"></script>
 </body>
 </html>
 

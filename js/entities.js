@@ -157,7 +157,7 @@ function makeEnemy(x,y,type,role){
 }
 function spawnPatrols(){
   let alive=0;for(const e of G.enemies)if(!e.dead&&e.role==='patrol')alive++;
-  const need=Math.max(0,7-alive);
+  const need=Math.max(0,24-alive);
   const pts=(World&&World.spawns.length)?World.spawns:[['straf',40,30],['leshy',18,28],['plague',62,22]];
   const kinds=['straf','leshy','plague','hound','straf','plague','leshy'];
   for(let i=0;i<need;i++){
@@ -191,7 +191,7 @@ function spawnScavs(){ // 21:00 — ночёжки идут рыться в пр
       if(c.type==='corpse'||c.items.length===0)continue;
       if(c.base||inCamp(c.x,c.y))continue; // лагерь и схрон для них закрыты
       const d=dst(e.x,e.y,c.x,c.y);
-      if(d<bd&&d<55*TS){bd=d;best=c;}
+      if(d<bd&&d<160*TS){bd=d;best=c;}
     }
     e.goal=best;
   }
